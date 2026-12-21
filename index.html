@@ -391,6 +391,39 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   const listening = on => app.classList.toggle("listening", on);
   const idle = () => { if (!busy) $("#state").textContent = "Toca la nebulosa para hablar"; };
 
+  // Micrófono nuevo en cada turno; si Safari no cierra la frase, la cerramos nosotros
+  let base = null;
+  function renew() {
+    base ||= { onstart: rec.onstart, onresult: rec.onresult, onend: rec.onend, onerror: rec.onerror };
+    const old = rec, r = new old.constructor();
+    old.onstart = old.onresult = old.onend = old.onerror = null;
+    try { old.abort(); } catch (e) {}
+    let text = "", wait = null, sent = false;
+    const finish = () => {
+      clearTimeout(wait);
+      if (sent || !text.trim() || !handsFree || r !== rec) return;
+      sent = true;
+      base.onresult({ results: [[{ transcript: text.trim() }]] });
+      try { r.stop(); } catch (e) {}
+    };
+    r.lang = "es-MX";
+    r.continuous = false;
+    r.interimResults = true;
+    r.onstart = base.onstart;
+    r.onerror = base.onerror;
+    r.onresult = e => {
+      if (sent) return;
+      const all = [...e.results];
+      text = all.map(x => x[0].transcript).join("");
+      $("#hint").textContent = text; // ves lo que va escuchando
+      clearTimeout(wait);
+      if (all[all.length - 1].isFinal) finish();
+      else wait = setTimeout(finish, 1500);
+    };
+    r.onend = () => { finish(); base.onend(); };
+    rec = r;
+  }
+
   // keep = reinicio por silencio; no reinicia el reloj
   function listen(keep) {
     if (!rec) return openChat();
@@ -398,7 +431,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     got = false;
     if (!keep) since = Date.now();
     listening(true);
-    try { rec.start(); }
+    try { renew(); rec.start(); }
     catch (e) { listening(false); handsFree = false; idle(); }
   }
 
@@ -631,6 +664,15 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     } catch (e) { body.textContent = "No encontré información."; }
   }
 
+  async function gallery(topic) {
+    const body = open("Fotos: " + topic, "Buscando…");
+    try {
+      const d = await (await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=400&gsrsearch=" + encodeURIComponent("filetype:bitmap " + topic))).json();
+      const pics = Object.values(d.query.pages).map(p => { const i = document.createElement("img"); i.src = p.imageinfo[0].thumburl; i.alt = p.title; return i; });
+      body.replaceChildren(...pics);
+    } catch (e) { body.textContent = "No encontré fotos."; }
+  }
+
   let last = "";
   const show = bubble;
   bubble = (text, who) => {
@@ -649,14 +691,12 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       box.replaceChildren(); return done("Listo.");
     }
     if ((m = q.match(/^(?:mu[eé]strame |abre )?(?:el )?mapa de (.+)$/i))) { map(m[1]); return done("Aquí tienes el mapa."); }
+    if ((m = q.match(/^(?:fotos|im[aá]genes) de (.+)$/i))) { gallery(m[1]); return done("Aquí están las fotos."); }
     if ((m = q.match(/^todo sobre (.+)$/i))) {
       const t = m[1];
       box.replaceChildren();
-      info(t); map(t);
-      const links = open("Enlaces");
-      link(links, "Videos", "https://www.youtube.com/results?search_query=" + encodeURIComponent(t));
-      link(links, "Imágenes", "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(t));
-      link(links, "Noticias", "https://news.google.com/search?hl=es-419&q=" + encodeURIComponent(t));
+      info(t);
+      gallery(t);
       return next("Dame tres datos curiosos sobre " + t);
     }
     if ((m = q.match(/^(?:informaci[oó]n (?:de|sobre)|qui[eé]n (?:es|fue)|qu[eé] es) (.+)$/i))) { info(m[1]); return done("Te muestro lo que encontré."); }
@@ -687,9 +727,9 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   function layout(horizontal) {
     box.classList.toggle("horizontal", horizontal);
     [...box.children].forEach(w => w.removeAttribute("style")); // reacomoda
-    try { localStorage.setItem("aura_horizontal", horizontal ? "1" : ""); } catch (e) {}
+    try { localStorage.setItem("aura_acomodo", horizontal ? "1" : ""); } catch (e) {}
   }
-  try { layout(!!localStorage.getItem("aura_horizontal")); } catch (e) {}
+  try { layout(!!localStorage.getItem("aura_acomodo")); } catch (e) {}
 
   // Mover: dedo y mano usan lo mismo
   let held = null, dx = 0, dy = 0;
@@ -768,13 +808,11 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         // Segunda mano pellizcando: separar agranda, juntar achica
         if (held && h2 && Math.hypot(h2[4].x - h2[8].x, h2[4].y - h2[8].y) / Math.hypot(h2[0].x - h2[9].x, h2[0].y - h2[9].y) < .4) {
           const gap = Math.hypot(h[8].x - h2[8].x, h[8].y - h2[8].y);
-          const body = held.lastElementChild, frame = body.querySelector("iframe");
-          zoom ||= { gap, w: held.offsetWidth, h: (frame || body).offsetHeight };
+          zoom ||= { gap, w: held.offsetWidth, h: held.offsetHeight };
           const k = gap / zoom.gap;
           const tall = Math.max(60, Math.min(innerHeight * .65, zoom.h * k)) + "px";
           held.style.width = Math.max(150, Math.min(innerWidth - 20, zoom.w * k)) + "px";
-          if (frame) frame.style.height = tall;
-          else body.style.height = body.style.maxHeight = tall;
+          held.style.height = tall;
         } else zoom = null;
         move(x, y);
       };
@@ -902,6 +940,31 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     m[1].split(/ y |, /).slice(0, 4).forEach(tab);
     setStatus("Aquí está.", "Abrí tu pestaña.", "Lista para escucharte");
     speak("Abrí tu pestaña.");
+  };
+})();
+</script>
+<style id="formato-alto">
+#wins,#wins.horizontal{grid-template-columns:1fr 1fr;max-height:58svh;align-items:start}
+.win{display:flex;flex-direction:column;height:42svh;overflow:hidden}
+.win>div,.win.big>div{flex:1;min-height:0;max-height:none!important}
+.win:only-child{grid-column:1/-1;width:64%;height:52svh;justify-self:center}
+.win.big{grid-column:1/-1;width:100%;height:56svh}
+.win img{max-height:none;margin-bottom:6px}
+.win iframe{height:100%!important}
+#wins.horizontal .win{grid-column:1/-1;width:100%;height:24svh}
+</style>
+<script>
+// "Abre ventanas / información / fotos de ..." muestra contenido, no enlaces
+(() => {
+  const next = answer;
+  answer = async q => {
+    const t = q.trim().replace(/[.!?]+$/, "");
+    const plain = t.replace(/./g, c => c.normalize("NFD")[0]).toLowerCase();
+    const m = /(?:abre|abreme|muestrame|ensename|quiero ver|dame|pon|busca)\b.*?\b(ventanas?|ventanitas?|pestanas?|paginas?|informacion|info|fotos|imagenes)(?: web)?(?: de| sobre| con) (.+)$/d.exec(plain);
+    if (!m) return next(q);
+    const topic = t.slice(...m.indices[2]);
+    if (/\.| punto /.test(topic)) return next(q);
+    return next((/fotos|imagenes/.test(m[1]) ? "fotos de " : "todo sobre ") + topic);
   };
 })();
 </script>
