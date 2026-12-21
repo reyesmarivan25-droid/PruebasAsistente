@@ -664,5 +664,130 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   };
 })();
 </script>
+<script>
+// Ventanas: vertical/horizontal, arrastrar y control con la mano
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+  #wins{grid-template-columns:1fr}
+  #wins.horizontal{grid-template-columns:1fr 1fr}
+  .win header{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;min-height:30px}
+  .win.grab{outline:2px solid #7de5ff}
+  #tools{position:fixed;z-index:7;top:calc(env(safe-area-inset-top) + 72px);right:12px;display:none;flex-direction:column;gap:8px}
+  #tools button{border:1px solid #ffffff22;border-radius:20px;background:#171926ee;padding:9px 12px;font-size:12px}
+  #cam{position:fixed;z-index:7;top:calc(env(safe-area-inset-top) + 72px);left:12px;width:80px;border-radius:12px;transform:scaleX(-1);display:none}
+  #cursor{position:fixed;z-index:20;width:24px;height:24px;margin:-12px;border:3px solid #7de5ff;border-radius:50%;pointer-events:none;display:none}`;
+  document.head.append(css);
+  const box = $("#wins");
+  const make = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.append(e); return e; };
+  const tools = make("div", "tools"), video = make("video", "cam"), cursor = make("div", "cursor");
+  video.muted = true; video.playsInline = true;
+  const button = (text, fn) => { const b = document.createElement("button"); b.textContent = text; b.onclick = fn; tools.append(b); return b; };
+
+  function layout(horizontal) {
+    box.classList.toggle("horizontal", horizontal);
+    [...box.children].forEach(w => w.removeAttribute("style")); // reacomoda
+    try { localStorage.setItem("aura_horizontal", horizontal ? "1" : ""); } catch (e) {}
+  }
+  try { layout(!!localStorage.getItem("aura_horizontal")); } catch (e) {}
+
+  // Mover: dedo y mano usan lo mismo
+  let held = null, dx = 0, dy = 0;
+  function grab(w, x, y) {
+    const r = w.getBoundingClientRect();
+    held = w; dx = x - r.left; dy = y - r.top;
+    w.style.width = r.width + "px";
+    w.classList.add("grab");
+  }
+  function move(x, y) {
+    if (!held) return;
+    const left = Math.max(0, Math.min(innerWidth - held.offsetWidth, x - dx));
+    const top = Math.max(0, Math.min(innerHeight - 50, y - dy));
+    Object.assign(held.style, { position: "fixed", left: left + "px", top: top + "px" });
+  }
+  function drop() { held?.classList.remove("grab"); held = null; }
+  box.addEventListener("pointerdown", e => {
+    const head = e.target.closest("header");
+    if (!head || e.target.closest("button")) return;
+    grab(head.parentElement, e.clientX, e.clientY);
+  });
+  addEventListener("pointermove", e => move(e.clientX, e.clientY));
+  addEventListener("pointerup", drop);
+  addEventListener("pointercancel", drop);
+
+  // Seguimiento de manos (pellizca para agarrar)
+  let stream = null, model = null, run = 0;
+  function stop() {
+    run++;
+    stream?.getTracks().forEach(t => t.stop());
+    stream = null; drop();
+    video.style.display = cursor.style.display = "none";
+  }
+  async function start() {
+    stop();
+    const mine = run;
+    try {
+      $("#state").textContent = "Activando cámara…";
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
+      if (mine !== run) return s.getTracks().forEach(t => t.stop());
+      stream = s; video.srcObject = s; video.style.display = "block";
+      await video.play();
+      if (!model) {
+        const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+        const v = await import(base + "/vision_bundle.mjs");
+        model = await v.HandLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(base + "/wasm"), {
+          baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
+          runningMode: "VIDEO", numHands: 1
+        });
+      }
+      if (mine !== run) return;
+      $("#state").textContent = "Pellizca una ventana para moverla";
+      let x = innerWidth / 2, y = innerHeight / 2, pinched = false, last = 0;
+      const tick = now => {
+        if (mine !== run) return;
+        requestAnimationFrame(tick);
+        if (now - last < 50) return;
+        last = now;
+        const h = model.detectForVideo(video, now).landmarks[0];
+        if (!h) { cursor.style.display = "none"; pinched = false; drop(); return; }
+        const d = (a, b) => Math.hypot(h[a].x - h[b].x, h[a].y - h[b].y);
+        const pinch = d(4, 8) / d(0, 9);
+        const wide = v => Math.max(0, Math.min(1, (v - .5) * 1.5 + .5));
+        x += (wide(1 - (h[4].x + h[8].x) / 2) * innerWidth - x) * .5;
+        y += (wide((h[4].y + h[8].y) / 2) * innerHeight - y) * .5;
+        Object.assign(cursor.style, { display: "block", left: x + "px", top: y + "px", background: pinched ? "#7de5ff88" : "transparent" });
+        if (!pinched && pinch < .3) {
+          pinched = true;
+          const w = document.elementFromPoint(x, y)?.closest(".win");
+          if (w) grab(w, x, y);
+        } else if (pinched && pinch > .5) { pinched = false; drop(); }
+        move(x, y);
+      };
+      requestAnimationFrame(tick);
+    } catch (e) {
+      stop();
+      $("#state").textContent = "No pude activar las manos: " + e.message;
+    }
+  }
+  const hands = () => stream ? stop() : start();
+  button("⇅ Acomodo", () => layout(!box.classList.contains("horizontal")));
+  button("✋ Manos", hands);
+  const refresh = () => tools.style.display = box.children.length || stream ? "flex" : "none";
+  new MutationObserver(refresh).observe(box, { childList: true });
+
+  const next = answer;
+  answer = async q => {
+    const t = q.toLowerCase();
+    let msg;
+    if (/ventanas?.*vertical|en vertical/.test(t)) { layout(false); msg = "Ventanas en vertical."; }
+    else if (/ventanas?.*horizontal|en horizontal/.test(t)) { layout(true); msg = "Ventanas en horizontal."; }
+    else if (/(desactiva|apaga|quita).*(manos|c[aá]mara)/.test(t)) { stop(); refresh(); msg = "Cámara apagada."; }
+    else if (/(activa|enciende|usa).*(manos|c[aá]mara)/.test(t)) { start(); msg = "Activando las manos."; }
+    else return next(q);
+    setStatus("Listo.", msg, "Lista para escucharte");
+    speak(msg);
+  };
+})();
+</script>
 </body>
 </html>
