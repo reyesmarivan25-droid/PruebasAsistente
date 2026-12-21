@@ -467,5 +467,40 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   }
 })();
 </script>
+<script>
+// Orden de voz: "abre ..."
+(() => {
+  const APPS = {
+    whatsapp: "whatsapp://",
+    youtube: "youtube://",
+    spotify: "spotify://",
+    instagram: "instagram://app",
+    facebook: "fb://",
+    mapas: "maps://",
+    musica: "music://",
+    calendario: "calshow://",
+    gmail: "googlegmail://",
+    tiktok: "https://www.tiktok.com/"
+  };
+  const ask = answer;
+  answer = async question => {
+    const clean = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const match = clean.match(/\b(?:abre|abreme|abrir)\s+(?:la app de |la aplicacion de |el |la |mi )?([a-z]+)/);
+    const url = match && Object.hasOwn(APPS, match[1]) ? APPS[match[1]] : null;
+    if (!url) return ask(question);
+    const reply = "Abriendo " + match[1] + ".";
+    bubble(reply, "aura");
+    setStatus("Voy.", reply, "Lista para escucharte");
+    // Enlace por si el navegador bloquea la apertura automática
+    const link = document.createElement("a");
+    link.href = url;
+    link.textContent = " Toca aquí si no se abre";
+    link.style.color = "#7de5ff";
+    $("#hint").append(link);
+    speak(reply);
+    location.href = url;
+  };
+})();
+</script>
 </body>
 </html>
