@@ -737,18 +737,22 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         const v = await import(base + "/vision_bundle.mjs");
         model = await v.HandLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(base + "/wasm"), {
           baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
-          runningMode: "VIDEO", numHands: 1
+          runningMode: "VIDEO", numHands: 2
         });
       }
       if (mine !== run) return;
       $("#state").textContent = "Pellizca una ventana para moverla";
-      let x = innerWidth / 2, y = innerHeight / 2, pinched = false, last = 0;
+      let x = innerWidth / 2, y = innerHeight / 2, pinched = false, last = 0, zoom = null;
       const tick = now => {
         if (mine !== run) return;
         requestAnimationFrame(tick);
         if (now - last < 50) return;
         last = now;
-        const h = model.detectForVideo(video, now).landmarks[0];
+        const all = model.detectForVideo(video, now).landmarks;
+        // la mano principal es la más cercana al cursor
+        const off = p => Math.hypot((1 - p[8].x) * innerWidth - x, p[8].y * innerHeight - y);
+        all.sort((a, b) => off(a) - off(b));
+        const [h, h2] = all;
         if (!h) { cursor.style.display = "none"; pinched = false; drop(); return; }
         const d = (a, b) => Math.hypot(h[a].x - h[b].x, h[a].y - h[b].y);
         const pinch = d(4, 8) / d(0, 9);
@@ -761,6 +765,17 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
           const w = document.elementFromPoint(x, y)?.closest(".win");
           if (w) grab(w, x, y);
         } else if (pinched && pinch > .5) { pinched = false; drop(); }
+        // Segunda mano pellizcando: separar agranda, juntar achica
+        if (held && h2 && Math.hypot(h2[4].x - h2[8].x, h2[4].y - h2[8].y) / Math.hypot(h2[0].x - h2[9].x, h2[0].y - h2[9].y) < .4) {
+          const gap = Math.hypot(h[8].x - h2[8].x, h[8].y - h2[8].y);
+          const body = held.lastElementChild, frame = body.querySelector("iframe");
+          zoom ||= { gap, w: held.offsetWidth, h: (frame || body).offsetHeight };
+          const k = gap / zoom.gap;
+          const tall = Math.max(60, Math.min(innerHeight * .65, zoom.h * k)) + "px";
+          held.style.width = Math.max(150, Math.min(innerWidth - 20, zoom.w * k)) + "px";
+          if (frame) frame.style.height = tall;
+          else body.style.height = body.style.maxHeight = tall;
+        } else zoom = null;
         move(x, y);
       };
       requestAnimationFrame(tick);
@@ -786,6 +801,107 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     else return next(q);
     setStatus("Listo.", msg, "Lista para escucharte");
     speak(msg);
+  };
+})();
+</script>
+<script>
+// Texto que avanza con la voz e interrupciones
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let timer = null, stopper = null, byVoice = false;
+
+  function end() {
+    clearInterval(timer);
+    if (stopper) { stopper.onresult = null; try { stopper.abort(); } catch (e) {} stopper = null; }
+  }
+  function interrupt() {
+    end();
+    if (window.auraUtterance) window.auraUtterance.onend = null;
+    speechSynthesis.cancel();
+  }
+  // Tocar la nebulosa mientras habla: se calla y te escucha
+  addEventListener("click", e => {
+    if (e.target.closest("#orbArea") && window.speechSynthesis?.speaking) interrupt();
+  }, true);
+
+  const talk = speak;
+  speak = text => {
+    end();
+    talk(text);
+    const u = window.auraUtterance;
+    if (!u || u.text !== text) return;
+    const touched = new Set();
+    const targets = [$("#hint"), $("#wins > .win:last-child > div")]
+      .filter(el => el && el.textContent.startsWith(text.slice(0, 20)));
+    targets.forEach(el => {
+      el.scrollTop = 0;
+      el.addEventListener("pointerdown", () => touched.add(el), { once: true }); // si lo tocas, tú mandas
+    });
+    const scroll = p => targets.forEach(el => {
+      if (!touched.has(el)) el.scrollTop = Math.max(0, p * 1.15 - .08) * (el.scrollHeight - el.clientHeight);
+    });
+    let exact = false, start = 0;
+    u.onstart = () => {
+      start = Date.now();
+      timer = setInterval(() => { if (!exact) scroll(Math.min(1, (Date.now() - start) / (text.length * 70))); }, 250);
+      if (!byVoice || !SR) return;
+      stopper = new SR();
+      stopper.lang = "es-MX"; stopper.continuous = true; stopper.interimResults = true;
+      stopper.onresult = e => {
+        const heard = [...e.results].map(r => r[0].transcript).join(" ").toLowerCase();
+        const word = heard.match(/espera|detente|silencio|oye|alto/);
+        if (word && !text.toLowerCase().includes(word[0])) {
+          interrupt();
+          setTimeout(() => $("#orbArea").click(), 500);
+        }
+      };
+      try { stopper.start(); } catch (e) {}
+    };
+    u.onboundary = e => { exact = true; scroll(e.charIndex / text.length); };
+    const after = u.onend;
+    u.onend = e => { end(); after?.(e); };
+  };
+
+  const next = answer;
+  answer = async q => {
+    const m = q.toLowerCase().match(/(desactiva|activa) (?:la )?interrupci[oó]n/);
+    if (!m) return next(q);
+    byVoice = m[1] === "activa";
+    const msg = byVoice ? "Listo. Mientras hablo, di espera." : "Interrupción por voz apagada.";
+    setStatus("Hecho.", msg, "Lista para escucharte");
+    speak(msg);
+  };
+})();
+</script>
+<script>
+// Pestañas web en mini ventanas
+(() => {
+  function tab(name) {
+    const box = $("#wins");
+    const site = name.replace(/ punto /gi, ".").trim();
+    const url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(site) ? "https://" + site
+      : "https://es.m.wikipedia.org/wiki/Special:Search?search=" + encodeURIComponent(site);
+    while (box.children.length >= 4) box.firstChild.remove();
+    const w = document.createElement("article"); w.className = "win";
+    w.innerHTML = '<header><span></span><button aria-label="Cerrar">×</button></header><div></div>';
+    w.querySelector("span").textContent = site;
+    w.querySelector("button").onclick = () => w.remove();
+    const body = w.lastChild;
+    body.style.maxHeight = "none";
+    const f = document.createElement("iframe");
+    f.title = site; f.src = url; f.style.height = "34svh";
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+    const a = document.createElement("a");
+    a.textContent = "¿En blanco? Abrir en el navegador"; a.href = url; a.target = "_blank"; a.rel = "noopener";
+    body.append(f, a); box.append(w);
+  }
+  const next = answer;
+  answer = async q => {
+    const m = q.trim().replace(/[.!?]+$/, "").match(/^(?:abre|muéstrame)(?: una| la| las)? (?:pestañas?|páginas?|sitios?)(?: web)?(?: de| sobre)? (.+)$/i);
+    if (!m) return next(q);
+    m[1].split(/ y |, /).slice(0, 4).forEach(tab);
+    setStatus("Aquí está.", "Abrí tu pestaña.", "Lista para escucharte");
+    speak("Abrí tu pestaña.");
   };
 })();
 </script>
