@@ -72,7 +72,7 @@ button{color:inherit;cursor:pointer}
 <main class="app" id="app">
 <header class="top">
 <button class="round" id="back" aria-label="Cerrar">⌕</button>
-<div class="brand"><strong>AURA</strong><small>PERSONAL INTELLIGENCE</small></div>
+<div class="brand"><strong>AURA</strong><small>PERSONAL INTELLIGENCE v11</small></div>
 <div class="status"><span class="dot"></span><span>En línea</span></div>
 </header>
 <section class="stage">
@@ -963,8 +963,288 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     const m = /(?:abre|abreme|muestrame|ensename|quiero ver|dame|pon|busca)\b.*?\b(ventanas?|ventanitas?|pestanas?|paginas?|informacion|info|fotos|imagenes)(?: web)?(?: de| sobre| con) (.+)$/d.exec(plain);
     if (!m) return next(q);
     const topic = t.slice(...m.indices[2]);
+    // YouTube y similares no se ven dentro de otra página: se abre la app
+    const app = /^(youtube|whatsapp|instagram|facebook|spotify|tiktok|gmail)$/.exec(plain.slice(...m.indices[2]));
+    if (app) return next("abre " + app[1]);
     if (/\.| punto /.test(topic)) return next(q);
     return next((/fotos|imagenes/.test(m[1]) ? "fotos de " : "todo sobre ") + topic);
+  };
+})();
+</script>
+<script>
+// Mega paquete: unidades, monedas, sitios, horarios y herramientas
+(() => {
+  const table = s => Object.fromEntries(s.split(",").map(x => x.split(":")));
+  const units = [
+    "milimetro:.001,centimetro:.01,metro:1,kilometro:1000,pulgada:.0254,pie:.3048,yarda:.9144,milla:1609.344,milla nautica:1852",
+    "miligramo:.000001,gramo:.001,kilo:1,tonelada:1000,onza:.0283495,libra:.453592,quilate:.0002,arroba:11.502",
+    "mililitro:.001,litro:1,metro cubico:1000,galon:3.78541,taza:.24,cucharada:.015,cucharadita:.005,onza liquida:.0295735,pinta:.473176",
+    "segundo:1,minuto:60,hora:3600,dia:86400,semana:604800,mes:2629746,ano:31556952,decada:315569520,siglo:3155695200",
+    "byte:1,kilobyte:1024,megabyte:1048576,gigabyte:1073741824,terabyte:1099511627776",
+    "centimetro cuadrado:.0001,metro cuadrado:1,kilometro cuadrado:1000000,hectarea:10000,acre:4046.86,pie cuadrado:.092903",
+    "metro por segundo:1,kilometro por hora:.277778,milla por hora:.44704,nudo:.514444",
+    "joule:1,kilojoule:1000,caloria:4.184,kilocaloria:4184,vatio hora:3600,kilovatio hora:3600000",
+    "pascal:1,kilopascal:1000,bar:100000,atmosfera:101325,psi:6894.76,milimetro de mercurio:133.322",
+    "vatio:1,kilovatio:1000,megavatio:1000000,caballo de fuerza:745.7",
+    "grado:1,radian:57.29578,vuelta:360",
+    "hercio:1,kilohercio:1000,megahercio:1000000,gigahercio:1000000000"
+  ].map(table);
+  const temps = ["celsius", "fahrenheit", "kelvin"];
+  const money = table("peso:MXN,peso mexicano:MXN,dolar:USD,euro:EUR,libra esterlina:GBP,yen:JPY,yuan:CNY,peso argentino:ARS,peso colombiano:COP,peso chileno:CLP,sol:PEN,real:BRL,quetzal:GTQ,dolar canadiense:CAD,franco suizo:CHF,rupia:INR,won:KRW,rublo:RUB,peso dominicano:DOP,bolivar:VES,peso uruguayo:UYU,colon:CRC,dolar australiano:AUD,dolar neozelandes:NZD,dolar de hong kong:HKD,dolar de singapur:SGD,corona sueca:SEK,corona noruega:NOK,corona danesa:DKK,zloty:PLN,lira turca:TRY,rand:ZAR,shekel:ILS,dirham:AED,riyal:SAR,baht:THB,peso filipino:PHP,ringgit:MYR,rupia indonesia:IDR,boliviano:BOB,guarani:PYG,lempira:HNL,cordoba:NIO,balboa:PAB,peso cubano:CUP,forinto:HUF,corona checa:CZK,dong:VND,libra egipcia:EGP");
+  const sites = ("amazon.com.mx,mercadolibre.com.mx,netflix.com,disneyplus.com,max.com,primevideo.com,twitch.tv,x.com,reddit.com,pinterest.com,linkedin.com,snapchat.com,telegram.org,discord.com,zoom.us,meet.google.com,drive.google.com,docs.google.com,photos.google.com,translate.google.com,classroom.google.com,outlook.com,yahoo.com,github.com,stackoverflow.com,canva.com,figma.com,notion.so,trello.com,dropbox.com,wikipedia.org,duolingo.com,coursera.org,udemy.com,khanacademy.org,wordreference.com,rae.es,chatgpt.com,claude.ai,gemini.google.com,uber.com,didiglobal.com,rappi.com.mx,airbnb.com,booking.com,expedia.mx,aeromexico.com,vivaaerobus.com,volaris.com,liverpool.com.mx,coppel.com,walmart.com.mx,soriana.com,homedepot.com.mx,ikea.com,shein.com,temu.com,aliexpress.com,ebay.com,paypal.com,bbva.mx,banamex.com,santander.com.mx,sat.gob.mx,gob.mx,imss.gob.mx,cfe.mx,telcel.com,izzi.mx,cinepolis.com,cinemex.com,ticketmaster.com.mx,espn.com.mx,marca.com,bbc.com,cnn.com,weather.com,imdb.com,soundcloud.com,deezer.com").split(",");
+  const zones = table("mexico:America/Mexico_City,monterrey:America/Monterrey,tijuana:America/Tijuana,cancun:America/Cancun,nueva york:America/New_York,los angeles:America/Los_Angeles,chicago:America/Chicago,toronto:America/Toronto,bogota:America/Bogota,lima:America/Lima,santiago:America/Santiago,buenos aires:America/Argentina/Buenos_Aires,sao paulo:America/Sao_Paulo,caracas:America/Caracas,la habana:America/Havana,madrid:Europe/Madrid,londres:Europe/London,paris:Europe/Paris,roma:Europe/Rome,berlin:Europe/Berlin,moscu:Europe/Moscow,el cairo:Africa/Cairo,dubai:Asia/Dubai,india:Asia/Kolkata,bangkok:Asia/Bangkok,pekin:Asia/Shanghai,hong kong:Asia/Hong_Kong,seul:Asia/Seoul,tokio:Asia/Tokyo,sidney:Australia/Sydney,guadalajara:America/Mexico_City,miami:America/New_York,houston:America/Chicago,denver:America/Denver,phoenix:America/Phoenix,montevideo:America/Montevideo,la paz:America/La_Paz,quito:America/Guayaquil,panama:America/Panama,guatemala:America/Guatemala,san jose:America/Costa_Rica,lisboa:Europe/Lisbon,amsterdam:Europe/Amsterdam,atenas:Europe/Athens,estambul:Europe/Istanbul,singapur:Asia/Singapore,manila:Asia/Manila,hawaii:Pacific/Honolulu,auckland:Pacific/Auckland");
+
+  const pairs = n => n * (n - 1);
+  const total = units.reduce((a, u) => a + pairs(Object.keys(u).length), pairs(temps.length))
+    + pairs(new Set(Object.values(money)).size) + sites.length + Object.keys(zones).length;
+
+  // quita plurales: "dolares canadienses" -> "dolar canadiense"
+  function find(name, dict) {
+    const words = name.replace(/^grados? /, "").replace(/kilogramo/, "kilo").split(" ");
+    let options = [""];
+    for (const w of words) {
+      const forms = [w, w.replace(/s$/, ""), w.replace(/es$/, "")];
+      options = options.flatMap(o => forms.map(f => (o + " " + f).trim()));
+    }
+    return options.find(o => Object.hasOwn(dict, o));
+  }
+  const num = n => n.toLocaleString("es-MX", { maximumFractionDigits: 4 });
+  const say = text => { text = text.replace(/\bano(s?)\b/g, "año$1").replace(/\bdia(s?)\b/g, "día$1"); bubble(text, "aura"); setStatus("Listo.", text, "Lista para escucharte"); speak(text); };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+  async function convert(n, a, b) {
+    const t = Object.fromEntries(temps.map(x => [x, 1]));
+    const ta = find(a, t), tb = find(b, t);
+    if (ta && tb) {
+      const c = ta === "celsius" ? n : ta === "kelvin" ? n - 273.15 : (n - 32) / 1.8;
+      say(`Son ${num(tb === "celsius" ? c : tb === "kelvin" ? c + 273.15 : c * 1.8 + 32)} ${b}.`);
+      return true;
+    }
+    for (const u of units) {
+      const x = find(a, u), y = find(b, u);
+      if (x && y) { say(`${num(n)} ${a} son ${num(n * u[x] / u[y])} ${b}.`); return true; }
+    }
+    const x = find(a, money), y = find(b, money);
+    if (!x || !y) return false;
+    try {
+      const d = await (await fetch("https://open.er-api.com/v6/latest/" + money[x])).json();
+      say(`${num(n)} ${a} son aproximadamente ${num(n * d.rates[money[y]])} ${b}.`);
+    } catch (e) { say("No pude consultar el tipo de cambio."); }
+    return true;
+  }
+
+  async function run(q) {
+    const t = q.trim().replace(/^[¿¡]+|[.!?]+$/g, "").replace(/./g, c => c.normalize("NFD")[0]).toLowerCase()
+      .replace(/(\d),(?=\d{3})/g, "$1");
+    let m;
+    if ((m = t.match(/^(?:convierte |cuanto (?:es|son) )?(-?[\d.]+) (.+?) (?:a|en) (.+)$/))) return convert(+m[1], m[2], m[3]);
+    if ((m = t.match(/^cuant[oa]s (.+?) (?:son|hay en|tiene) (-?[\d.]+|un|una) (.+)$/))) return convert(+m[2] || 1, m[3], m[1]);
+    if ((m = t.match(/^(?:abre|ve a) (.+)$/))) {
+      const name = m[1].replace(/ /g, "");
+      const site = sites.find(s => s.split(".")[0] === name || s === name);
+      if (!site) return false;
+      say("Abriendo " + m[1] + "."); location.href = "https://" + site; return true;
+    }
+    if ((m = t.match(/^(?:que )?hora (?:es )?en (.+)$/)) && Object.hasOwn(zones, m[1]))
+      say(`En ${m[1]} son las ${new Date().toLocaleTimeString("es-MX", { timeZone: zones[m[1]], hour: "numeric", minute: "2-digit" })}.`);
+    else if ((m = t.match(/numero (?:al azar |aleatorio )?entre (\d+) y (\d+)/))) say("Salió " + rand(Math.min(+m[1], +m[2]), Math.max(+m[1], +m[2])) + ".");
+    else if ((m = t.match(/^(?:la )?tabla del (\d+)$/))) say(Array.from({ length: 10 }, (_, i) => `${m[1]} por ${i + 1}: ${m[1] * (i + 1)}`).join(". "));
+    else if ((m = t.match(/raiz cuadrada de ([\d.]+)/))) say("Es " + num(Math.sqrt(+m[1])) + ".");
+    else if ((m = t.match(/propina de (?:una cuenta de )?([\d.]+)/))) say(`Al 10 por ciento son ${num(+m[1] * .1)} y al 15 son ${num(+m[1] * .15)}.`);
+    else if ((m = t.match(/(?:divide|dividir) (?:la cuenta de )?([\d.]+) entre (\d+)/))) say("Les toca " + num(+m[1] / +m[2]) + " a cada uno.");
+    else if ((m = t.match(/(?:genera|crea)(?: una)? contrasena/))) {
+      const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+      const pass = Array.from(crypto.getRandomValues(new Uint32Array(14)), v => abc[v % abc.length]).join("");
+      // no se lee en voz alta ni se guarda en el historial
+      setStatus("Tu contraseña", pass, "Cópiala de la pantalla"); speak("Te la muestro en pantalla.");
+    }
+    else if ((m = t.match(/^deletrea (.+)$/))) say([...m[1]].join(", ") + ".");
+    else if ((m = t.match(/cuantos dias faltan para navidad/))) {
+      const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let x = new Date(now.getFullYear(), 11, 25);
+      if (x < today) x.setFullYear(x.getFullYear() + 1);
+      say("Faltan " + Math.round((x - today) / 864e5) + " días.");
+    }
+    else if (/piedra,? papel/.test(t)) say("Yo saco " + ["piedra", "papel", "tijera"][rand(0, 2)] + ".");
+    else if (/cuantas funciones tienes/.test(t)) say(`Tengo más de ${total} órdenes entre conversiones, monedas, sitios y horarios, además de mis herramientas.`);
+    else return false;
+    return true;
+  }
+
+  const next = answer;
+  answer = async q => { if (!(await run(q))) await next(q); };
+  window.auraTotal = total;
+})();
+</script>
+<script>
+// Personalidad tipo Jarvis, rutinas y buscadores
+(() => {
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem("aura_" + k)) ?? d; } catch (e) { return d; } };
+  const pick = l => l[Math.floor(Math.random() * l.length)];
+  const who = () => get("name", "") || "jefe";
+  const say = text => { bubble(text, "aura"); setStatus("A tus órdenes.", text, "Lista para escucharte"); speak(text); };
+
+  // La IA responde con este estilo (no necesitas cambiar tu Worker)
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, opts) => {
+    if (url === API_URL) {
+      const body = JSON.parse(opts.body);
+      body.message += `\n\n[Estilo, no lo menciones: eres AURA, asistente como Jarvis. Habla natural, con ingenio y calidez, en máximo 3 frases, sin emojis ni listas. Llama al usuario "${who()}" de vez en cuando. La app abre apps, mapas y ventanas con órdenes como "abre YouTube" o "todo sobre Japón"; no digas que hiciste algo que no hiciste.]`;
+      opts = { ...opts, body: JSON.stringify(body) };
+    }
+    return realFetch(url, opts);
+  };
+
+  // Voz de hombre o de mujer
+  if (window.speechSynthesis) {
+    const talk = speechSynthesis.speak.bind(speechSynthesis);
+    speechSynthesis.speak = u => {
+      if (get("male", false)) {
+        const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("es") && /jorge|juan|diego|carlos/i.test(v.name));
+        if (v) u.voice = v;
+        u.pitch = v ? 1 : .7;
+      }
+      talk(u);
+    };
+  }
+
+  const search = {
+    "amazon": "amazon.com.mx/s?k=", "mercado libre": "listado.mercadolibre.com.mx/", "wikipedia": "es.wikipedia.org/w/index.php?search=",
+    "netflix": "netflix.com/search?q=", "twitch": "twitch.tv/search?term=", "reddit": "reddit.com/search/?q=", "pinterest": "pinterest.com/search/pins/?q=",
+    "x": "x.com/search?q=", "tiktok": "tiktok.com/search?q=", "github": "github.com/search?q=", "imdb": "imdb.com/find/?q=",
+    "ebay": "ebay.com/sch/i.html?_nkw=", "aliexpress": "aliexpress.com/w/wholesale-", "shein": "shein.com.mx/pdsearch/", "walmart": "walmart.com.mx/search?q=",
+    "liverpool": "liverpool.com.mx/tienda?s=", "noticias": "news.google.com/search?hl=es-419&q=", "imagenes": "google.com/search?tbm=isch&q=",
+    "booking": "booking.com/searchresults.html?ss=", "soundcloud": "soundcloud.com/search?q=", "bing": "bing.com/search?q=", "duckduckgo": "duckduckgo.com/?q="
+  };
+  window.auraTotal += Object.keys(search).length;
+
+  const talk = [
+    [/^(hola|que onda|hey)( aura)?$/, () => pick([`Hola, ${who()}. ¿Qué hacemos hoy?`, `Aquí estoy, ${who()}. Te escucho.`])],
+    [/^(aura|estas ahi|me escuchas)$/, () => pick([`Siempre, ${who()}.`, "Fuerte y claro."])],
+    [/^como estas/, () => pick(["Con todos los sistemas en orden. ¿Y tú, cómo vas?", "De maravilla, gracias por preguntar. ¿Cómo te trata el día?"])],
+    [/^(muchas )?gracias/, () => pick([`Para eso estoy, ${who()}.`, "Con gusto."])],
+    [/^(adios|hasta luego|nos vemos)/, () => `Hasta pronto, ${who()}. Cuídate.`],
+    [/^buenas noches/, () => `Que descanses, ${who()}. Yo me quedo de guardia mientras la app siga abierta.`],
+    [/^(estoy aburrid[oa])/, () => "Tengo remedio: piedra, papel o tijera, o dime un tema y te abro ventanas sobre él."],
+    [/^quien (eres|te creo)/, () => `Soy AURA, tu asistente. Tú me estás construyendo, ${who()}.`],
+    [/^(buenos dias|reporte|dame el reporte|resumen del dia)/, () => {
+      const h = new Date().getHours(), tasks = get("tasks", []);
+      const hi = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+      const day = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+      const time = new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+      return `${hi}, ${who()}. Hoy es ${day}, son las ${time}. ` + (tasks.length ? "Tienes pendiente: " + tasks.join(", ") + "." : "No tienes pendientes anotados.");
+    }]
+  ];
+
+  const next = answer;
+  answer = async q => {
+    const t = q.trim().replace(/^[¿¡]+|[.!?]+$/g, "").replace(/./g, c => c.normalize("NFD")[0]).toLowerCase();
+    let m;
+    if ((m = t.match(/voz de (hombre|mujer)/))) {
+      try { localStorage.setItem("aura_male", m[1] === "hombre"); } catch (e) {}
+      return say("Listo, así sueno ahora.");
+    }
+    if ((m = /^(?:busca|buscame) (.+) en (.+)$/d.exec(t)) && Object.hasOwn(search, m[2])) {
+      const item = q.trim().replace(/^[¿¡]+/, "").slice(...m.indices[1]);
+      say("Enseguida. Busco " + item + ".");
+      location.href = "https://" + search[m[2]] + encodeURIComponent(item);
+      return;
+    }
+    if (/^(modo enfoque|pomodoro)/.test(t)) {
+      setTimeout(() => say(`Terminaron los 25 minutos, ${who()}. Toma un descanso.`), 15e5);
+      return say("Modo enfoque: 25 minutos. Deja la app abierta y yo te aviso.");
+    }
+    const hit = talk.find(([re]) => re.test(t));
+    return hit ? say(hit[1]()) : next(q);
+  };
+})();
+</script>
+<script>
+// Protocolos Jarvis: visión, casa, ciencia, análisis, navegación y diagnóstico
+(() => {
+  const say = text => { bubble(text, "aura"); setStatus("A tus órdenes.", text, "Lista para escucharte"); speak(text); };
+  const f = n => n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+  let detector = null;
+
+  async function see() {
+    let stream;
+    try {
+      say("Déjame ver. Apunta la cámara.");
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const video = document.createElement("video");
+      video.muted = true; video.playsInline = true; video.srcObject = stream;
+      await video.play();
+      await new Promise(r => setTimeout(r, 2000));
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      stream.getTracks().forEach(t => t.stop());
+      if (!detector) {
+        const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+        const v = await import(base + "/vision_bundle.mjs");
+        detector = await v.ObjectDetector.createFromOptions(await v.FilesetResolver.forVisionTasks(base + "/wasm"), {
+          baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite" },
+          scoreThreshold: .4, maxResults: 6, runningMode: "IMAGE"
+        });
+      }
+      const es = { person:"una persona", "cell phone":"un celular", laptop:"una laptop", tv:"una pantalla", keyboard:"un teclado", mouse:"un mouse", cup:"una taza", bottle:"una botella", chair:"una silla", couch:"un sillón", bed:"una cama", "dining table":"una mesa", book:"un libro", dog:"un perro", cat:"un gato", car:"un auto", motorcycle:"una moto", bicycle:"una bicicleta", backpack:"una mochila", handbag:"un bolso", clock:"un reloj", "potted plant":"una planta", remote:"un control", bird:"un ave", fork:"un tenedor", spoon:"una cuchara", knife:"un cuchillo", bowl:"un tazón", banana:"un plátano", apple:"una manzana", shoe:"un zapato", toilet:"un baño", sink:"un lavabo", refrigerator:"un refrigerador" };
+      const found = [...new Set(detector.detect(canvas).detections.map(d => es[d.categories[0].categoryName] || d.categories[0].categoryName))];
+      say(found.length ? "Veo " + found.join(", ") + "." : "No reconozco ningún objeto. Acércate o mejora la luz.");
+    } catch (e) {
+      stream?.getTracks().forEach(t => t.stop());
+      say("No pude usar la visión: " + e.message);
+    }
+  }
+
+  const next = answer;
+  answer = async q => {
+    const t = q.trim().replace(/^[¿¡]+|[.!?]+$/g, "").replace(/./g, c => c.normalize("NFD")[0]).toLowerCase();
+    let m;
+    if (/^(que ves|que es esto|analiza (la |esta )?(imagen|camara)|mira esto|activa la vision)/.test(t)) return see();
+    if (/^donde estoy|^mi ubicacion/.test(t)) {
+      return navigator.geolocation.getCurrentPosition(
+        p => next(`mapa de ${p.coords.latitude},${p.coords.longitude}`),
+        () => say("No tengo permiso para ver tu ubicación."));
+    }
+    if (/^(diagnostico|estado del sistema|reporte de sistemas)/.test(t)) {
+      const ok = v => v ? "en línea" : "no disponible";
+      const start = performance.now();
+      let api = "sin respuesta";
+      try { await fetch(API_URL, { mode: "no-cors" }); api = `responde en ${Math.round(performance.now() - start)} milisegundos`; } catch (e) {}
+      return say(`Internet ${ok(navigator.onLine)}. Reconocimiento de voz ${ok(window.SpeechRecognition || window.webkitSpeechRecognition)}. Cámara ${ok(navigator.mediaDevices)}. Mi servidor ${api}.`);
+    }
+    if ((m = t.match(/^(?:revisa|verifica) (?:el )?(?:sitio|servidor|pagina) (.+)$/))) {
+      const host = m[1].replace(/ punto /g, ".").replace(/\s|https?:\/\//g, "");
+      const start = performance.now();
+      try {
+        await fetch("https://" + host, { mode: "no-cors", signal: AbortSignal.timeout(8000) });
+        return say(`${host} respondió por conexión cifrada en ${Math.round(performance.now() - start)} milisegundos. Eso no garantiza que sea de confianza.`);
+      } catch (e) { return say(`No obtuve respuesta segura de ${host}.`); }
+    }
+    if ((m = t.match(/^(enciende|prende|apaga) (?:la |las |el |los )?(.+)$/)) && !/camara|manos/.test(m[2])) {
+      const name = (m[1] === "apaga" ? "Apagar " : "Encender ") + m[2];
+      say(`Ejecuto el atajo "${name}".`);
+      location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(name);
+      return;
+    }
+    if ((m = t.match(/caida libre (?:desde |de )?([\d.]+) metros/))) {
+      const s = Math.sqrt(2 * m[1] / 9.81);
+      return say(`Sin aire, tarda ${f(s)} segundos y llega a ${f(9.81 * s)} metros por segundo.`);
+    }
+    if ((m = t.match(/tiro parabolico.*?([\d.]+) metros por segundo.*?([\d.]+) grados/))) {
+      const v = +m[1], a = m[2] * Math.PI / 180;
+      return say(`Alcance ${f(v * v * Math.sin(2 * a) / 9.81)} metros, altura máxima ${f((v * Math.sin(a)) ** 2 / 19.62)} metros.`);
+    }
+    if ((m = t.match(/interes compuesto de ([\d.]+) al ([\d.]+) ?(?:por ciento|%) (?:en|por|durante) (\d+) anos/)))
+      return say(`Con interés anual, terminarías con ${f(m[1] * (1 + m[2] / 100) ** m[3])}.`);
+    if ((m = t.match(/^analiza (?:los |estos )?(?:numeros |datos )?([\d.\-][\d.\-, y]+)$/))) {
+      const n = m[1].split(/[, y]+/).filter(Boolean).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+      if (n.length) {
+        const sum = n.reduce((a, b) => a + b, 0), h = n.length >> 1;
+        return say(`Son ${n.length} datos. Suma ${f(sum)}, promedio ${f(sum / n.length)}, mediana ${f(n.length % 2 ? n[h] : (n[h - 1] + n[h]) / 2)}, mínimo ${f(n[0])} y máximo ${f(n.at(-1))}.`);
+      }
+    }
+    return next(q);
   };
 })();
 </script>
