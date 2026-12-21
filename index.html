@@ -2,218 +2,271 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05070d">
-<meta name="description" content="AURA AI, tu asistente personal de voz.">
+<meta name="theme-color" content="#08090e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AURA — Personal Intelligence</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>AURA AI</title>
+<link rel="icon" href="icon.svg">
 
 <style>
 :root {
-  --blue:#477cff;
-  --cyan:#70e8ff;
-  --ink:#05070d;
-  --muted:#8e9ab0;
+  --bg:#08090e;
+  --surface:#151720;
+  --text:#f7f7fb;
+  --muted:#9699aa;
+  --line:rgba(255,255,255,.09);
+  --blue:#6c8dff;
 }
 
-* {
-  box-sizing:border-box;
-}
-
-html,body {
-  margin:0;
-  min-height:100%;
-  background:var(--ink);
-  color:#f7f9ff;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,Arial,sans-serif;
-}
+* {box-sizing:border-box}
 
 body {
+  margin:0;
   min-height:100svh;
+  background:
+    radial-gradient(ellipse at 50% 30%,#18203b 0%,transparent 45%),
+    #08090e;
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
+  "Helvetica Neue",Arial,sans-serif;
   overflow:hidden;
-  background:radial-gradient(ellipse at 50% 42%,#101b35 0,#080d19 35%,#03050a 78%);
 }
+
+button,input {font:inherit}
+button {color:inherit;cursor:pointer}
 
 .app {
+  width:min(100%,600px);
   height:100svh;
-  min-height:560px;
-  width:min(100%,560px);
   margin:auto;
-  position:relative;
   display:flex;
   flex-direction:column;
-  padding:calc(env(safe-area-inset-top) + 15px) 23px calc(env(safe-area-inset-bottom) + 18px);
+  padding:
+    calc(env(safe-area-inset-top) + 12px)
+    22px
+    calc(env(safe-area-inset-bottom) + 12px);
+  position:relative;
+  overflow:hidden;
 }
+
+/* HEADER */
 
 .top {
-  height:50px;
+  height:54px;
   display:flex;
-  align-items:center;
   justify-content:space-between;
+  align-items:center;
   position:relative;
-  z-index:2;
-}
-
-.round {
-  width:38px;
-  height:38px;
-  border:1px solid #ffffff20;
-  background:#ffffff09;
-  color:#dce8ff;
-  border-radius:50%;
-  font-size:18px;
-  display:grid;
-  place-items:center;
+  z-index:4;
 }
 
 .brand {
   position:absolute;
   left:50%;
   transform:translateX(-50%);
-  font-size:12px;
-  letter-spacing:.11em;
-  color:#dce7ff;
-  background:linear-gradient(110deg,#1746d7,#327dff);
-  padding:11px 18px;
-  border-radius:30px;
-  box-shadow:0 5px 25px #225cff55;
+  text-align:center;
 }
 
-.brand b {
-  font-weight:600;
+.brand strong {
+  display:block;
+  font-size:16px;
+  letter-spacing:3px;
+  font-weight:650;
 }
 
 .brand small {
-  opacity:.65;
-  margin-left:7px;
+  display:block;
+  color:#8d91a5;
+  font-size:9px;
+  letter-spacing:2.5px;
+  margin-top:4px;
 }
+
+.round {
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.055);
+  backdrop-filter:blur(20px);
+  display:grid;
+  place-items:center;
+  font-size:19px;
+  transition:.2s;
+}
+
+.round:active {transform:scale(.92)}
+
+.status {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:11px;
+  color:#a6adbf;
+}
+
+.dot {
+  width:7px;
+  height:7px;
+  background:#6de6bb;
+  border-radius:50%;
+  box-shadow:0 0 12px #6de6bb;
+}
+
+/* MAIN */
 
 .stage {
   flex:1;
+  min-height:0;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  min-height:0;
+  position:relative;
 }
 
 .orb-area {
-  width:260px;
-  height:260px;
+  width:280px;
+  height:280px;
   display:grid;
   place-items:center;
   position:relative;
-  margin-top:-5px;
+  margin-bottom:3px;
+}
+
+.orb-glow {
+  position:absolute;
+  width:205px;
+  height:205px;
+  border-radius:50%;
+  background:conic-gradient(
+    from 0deg,
+    #567dff,
+    #b18aff,
+    #ff91c8,
+    #74e9f2,
+    #6384ff
+  );
+  filter:blur(36px);
+  opacity:.46;
+  animation:glow 8s linear infinite;
 }
 
 .orb {
-  width:136px;
-  height:136px;
+  width:164px;
+  height:164px;
   border-radius:50%;
   position:relative;
-  background:radial-gradient(circle at 50% 50%,#02040c 0 42%,#071b55 58%,#176cff 63%,#080d24 68%,transparent 72%);
-  filter:drop-shadow(0 0 17px #216cff);
-  animation:levitate 4s ease-in-out infinite;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 35% 27%,#ffffff 0%,#b8c7ff 5%,transparent 24%),
+    radial-gradient(ellipse at 65% 72%,#e6a6ff 0%,transparent 38%),
+    radial-gradient(ellipse at 28% 70%,#4bd9ef 0%,transparent 40%),
+    radial-gradient(ellipse at 70% 30%,#5574ff 0%,transparent 45%),
+    #10142d;
+  box-shadow:
+    inset -12px -15px 35px #070b22,
+    inset 8px 8px 28px #ffffff45,
+    0 0 45px #647dff50;
+  animation:float 5s ease-in-out infinite;
 }
 
-.orb:before,.orb:after {
+.orb:before {
   content:"";
   position:absolute;
-  inset:8px -17px;
-  border:2px solid #246cff;
-  border-radius:50%;
-  transform:rotate(24deg) scaleY(.42);
-  box-shadow:0 0 10px #3d7bff,inset 0 0 9px #2e6bff;
-  animation:spin 7s linear infinite;
+  inset:-35%;
+  background:conic-gradient(
+    transparent,
+    #ffffff88,
+    #8c9dff99,
+    transparent,
+    #f3a5ff77,
+    transparent
+  );
+  filter:blur(15px);
+  animation:rotate 7s linear infinite;
 }
 
 .orb:after {
-  inset:18px -22px;
-  border-color:#72dfff;
-  transform:rotate(-33deg) scaleY(.55);
-  opacity:.75;
-  animation-direction:reverse;
-  animation-duration:9s;
-}
-
-.ring {
+  content:"";
   position:absolute;
-  width:192px;
-  height:192px;
-  border:1px solid #3980ff55;
+  inset:15px;
   border-radius:50%;
-  transform:scaleY(.55) rotate(-22deg);
-  box-shadow:0 0 22px #1e5cff20;
+  border:1px solid #ffffff35;
+  box-shadow:inset 0 0 25px #ffffff18;
 }
 
-.ring.r2 {
-  width:226px;
-  height:226px;
-  transform:scaleY(.35) rotate(32deg);
-  border-color:#6ddfff35;
+.orbit {
+  position:absolute;
+  width:225px;
+  height:225px;
+  border:1px solid #9baaff20;
+  border-radius:50%;
+  transform:scaleY(.52) rotate(-24deg);
 }
 
-@keyframes spin {
-  to {rotate:360deg}
+.orbit.two {
+  width:255px;
+  height:255px;
+  transform:scaleY(.35) rotate(35deg);
+  border-color:#a9e9ff25;
 }
 
-@keyframes levitate {
-  50% {transform:translateY(-8px) scale(1.035)}
+@keyframes rotate {to{transform:rotate(360deg)}}
+@keyframes glow {to{transform:rotate(360deg)}}
+@keyframes float {
+  50% {transform:translateY(-9px) scale(1.035)}
 }
 
 .listening .orb {
-  animation:levitate .7s ease-in-out infinite;
-  filter:drop-shadow(0 0 27px #3d8dff) brightness(1.3);
+  animation:float 1s ease-in-out infinite;
+  box-shadow:0 0 65px #8f9dffb0;
 }
 
-.listening .ring {
-  animation:pulse 1s ease-in-out infinite alternate;
+.listening .orb-glow {
+  opacity:.85;
+  filter:blur(45px);
 }
 
-@keyframes pulse {
-  to {
-    transform:scale(1.12,.62) rotate(-22deg);
-    opacity:.9;
-  }
-}
+/* GREETING */
 
-.headline {
-  font-size:clamp(22px,6vw,29px);
-  font-weight:550;
-  letter-spacing:-.04em;
-  margin:7px 0 10px;
+.greeting {
   text-align:center;
+  margin-top:0;
 }
 
-.hint {
+.greeting h1 {
+  font-size:clamp(27px,7vw,36px);
+  font-weight:600;
+  letter-spacing:-1.5px;
+  margin:0 0 10px;
+}
+
+.greeting p {
+  color:#a6aabe;
   font-size:14px;
-  line-height:1.55;
-  color:#aab7cd;
-  text-align:center;
+  line-height:1.5;
   max-width:290px;
-  min-height:44px;
-  margin:0;
+  margin:auto;
   overflow-wrap:anywhere;
 }
 
 .wave {
-  height:48px;
-  width:min(100%,300px);
+  height:27px;
   display:flex;
   align-items:center;
   justify-content:center;
   gap:3px;
-  margin-top:21px;
-  opacity:.8;
+  margin-top:17px;
 }
 
 .wave i {
-  display:block;
   width:2px;
   height:var(--h);
-  background:linear-gradient(#6dbdff,#315bff);
+  background:linear-gradient(#c5b7ff,#64cfff);
   border-radius:5px;
   opacity:.65;
   animation:wave 1s ease-in-out infinite alternate;
@@ -221,145 +274,223 @@ body {
 }
 
 @keyframes wave {
-  to {height:5px;opacity:.25}
+  to {height:4px;opacity:.2}
 }
 
 .state {
-  font-size:12px;
-  color:#c5d4ee;
-  margin-top:7px;
-  letter-spacing:.03em;
+  font-size:11px;
+  color:#a0a7bd;
+  margin-top:8px;
+  letter-spacing:.5px;
 }
 
+/* SUGGESTIONS */
+
+.suggestions {
+  display:flex;
+  gap:9px;
+  overflow-x:auto;
+  width:calc(100% + 44px);
+  padding:10px 22px 15px;
+  scrollbar-width:none;
+}
+
+.suggestions::-webkit-scrollbar {display:none}
+
+.suggestion {
+  flex:none;
+  border:1px solid var(--line);
+  border-radius:30px;
+  background:#ffffff08;
+  color:#dce0ed;
+  padding:11px 15px;
+  font-size:12px;
+  backdrop-filter:blur(15px);
+}
+
+/* BOTTOM CONTROLS */
+
 .bottom {
+  padding:10px 0 9px;
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:24px;
-  padding:12px 0 5px;
+  gap:23px;
 }
 
 .tool {
-  height:45px;
-  min-width:45px;
-  padding:0 13px;
-  border-radius:25px;
-  border:1px solid #ffffff19;
-  background:#ffffff0a;
-  color:#dbe6fa;
-  font-size:17px;
+  width:49px;
+  height:49px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.055);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:19px;
+  color:#e4e7f4;
 }
 
 .mic {
-  width:76px;
-  height:76px;
+  width:72px;
+  height:72px;
   border-radius:50%;
-  border:7px solid #ffffff0d;
-  background:radial-gradient(circle at 35% 25%,#5e9aff,#1552e9 72%);
+  border:1px solid #ffffff50;
+  background:linear-gradient(145deg,#a9a5ff,#557cff 55%,#7de5ff);
   color:white;
   font-size:27px;
-  box-shadow:0 0 0 7px #315fff18,0 8px 32px #145aff70;
-  cursor:pointer;
+  box-shadow:0 0 35px #6d83ff55,inset 0 1px 8px #ffffff70;
+  transition:.2s;
 }
 
-.mic:active {
-  transform:scale(.96);
-}
+.mic:active {transform:scale(.93)}
+.mic.on {box-shadow:0 0 0 9px #8295ff20,0 0 55px #8b8cff}
 
-.mic.on {
-  box-shadow:0 0 0 9px #4a83ff35,0 0 40px #2778ff;
-}
-
-button {
-  cursor:pointer;
-}
-
-button:disabled {
-  opacity:.5;
-  cursor:not-allowed;
-}
+/* CHAT PANEL */
 
 .chatpanel {
   position:absolute;
-  inset:auto 14px calc(env(safe-area-inset-bottom) + 100px);
-  max-height:42%;
-  overflow:auto;
-  background:#0b1222f2;
-  border:1px solid #29416d;
-  border-radius:20px;
-  padding:14px;
-  backdrop-filter:blur(18px);
+  z-index:8;
+  inset:65px 10px calc(env(safe-area-inset-bottom) + 10px);
+  background:rgba(17,19,30,.96);
+  border:1px solid #ffffff18;
+  border-radius:29px;
+  backdrop-filter:blur(35px);
   display:none;
-  z-index:5;
+  flex-direction:column;
+  padding:17px;
+  box-shadow:0 20px 80px #0009;
 }
 
-.chatpanel.open {
-  display:block;
+.chatpanel.open {display:flex}
+
+.chathead {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:3px 2px 16px;
+  border-bottom:1px solid var(--line);
 }
+
+.chathead strong {font-size:16px}
+.chathead small {display:block;color:var(--muted);font-size:11px;margin-top:3px}
 
 .messages {
+  flex:1;
+  overflow-y:auto;
   display:flex;
   flex-direction:column;
-  gap:9px;
+  gap:12px;
+  padding:17px 2px;
 }
 
 .bubble {
-  font-size:13px;
-  line-height:1.45;
-  padding:10px 12px;
-  border-radius:14px;
   max-width:88%;
+  border-radius:20px;
+  padding:13px 15px;
+  font-size:14px;
+  line-height:1.5;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
 }
 
 .aura {
   align-self:flex-start;
-  background:#162542;
+  background:linear-gradient(145deg,#272a3b,#1b2030);
+  border:1px solid #ffffff0c;
+  border-bottom-left-radius:6px;
 }
 
 .me {
   align-self:flex-end;
-  background:#214eac;
+  background:linear-gradient(140deg,#637fff,#4164d8);
+  border-bottom-right-radius:6px;
 }
 
 .entry {
   display:flex;
-  gap:8px;
-  margin-top:12px;
+  gap:9px;
+  align-items:center;
+  padding-top:12px;
+  border-top:1px solid var(--line);
 }
 
 .entry input {
   flex:1;
   min-width:0;
-  background:#080d19;
-  border:1px solid #293b5d;
-  border-radius:12px;
-  padding:11px;
+  border:1px solid #ffffff13;
+  background:#ffffff0a;
   color:white;
-  font-size:14px;
+  border-radius:25px;
+  padding:14px 16px;
   outline:none;
+  font-size:14px;
 }
 
+.entry input::placeholder {color:#9298a9}
+
 .entry button {
+  width:45px;
+  height:45px;
   border:0;
-  border-radius:12px;
-  background:#2766f2;
-  color:white;
-  padding:0 14px;
+  border-radius:50%;
+  background:linear-gradient(145deg,#9b9aff,#587bff);
+  font-size:18px;
+}
+
+/* SETTINGS / TOOLS */
+
+.drawer {
+  position:absolute;
+  z-index:10;
+  inset:auto 10px calc(env(safe-area-inset-bottom) + 100px);
+  background:rgba(23,25,38,.97);
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:18px;
+  backdrop-filter:blur(30px);
+  display:none;
+  box-shadow:0 15px 60px #0009;
+}
+
+.drawer.open {display:block}
+
+.drawer h3 {font-size:17px;margin:0 0 14px}
+
+.drawer-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.drawer-item {
+  background:#ffffff09;
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:15px 10px;
+  text-align:left;
+  font-size:13px;
+}
+
+.drawer-item span {
+  display:block;
+  font-size:21px;
+  margin-bottom:9px;
 }
 
 .note {
+  color:#747b91;
   font-size:10px;
-  color:#687890;
   text-align:center;
-  margin-top:12px;
+  margin-top:14px;
 }
 
-@media(min-height:760px) {
-  .orb-area {width:290px;height:290px}
-  .orb {width:150px;height:150px}
+@media(max-height:700px) {
+  .orb-area {width:220px;height:220px}
+  .orb {width:135px;height:135px}
+  .orb-glow {width:170px;height:170px}
+  .suggestions {padding-top:4px}
 }
+
 </style>
 </head>
 
@@ -368,138 +499,149 @@ button:disabled {
 <main class="app" id="app">
 
 <header class="top">
-  <button class="round" id="back" aria-label="Cerrar conversación">‹</button>
+  <button class="round" id="back" aria-label="Cerrar">⌕</button>
 
   <div class="brand">
-    <b>AURA AI</b><small>PERSONAL</small>
+    <strong>AURA</strong>
+    <small>PERSONAL INTELLIGENCE</small>
   </div>
 
-  <button class="round" id="history" aria-label="Abrir chat">◷</button>
+  <div class="status">
+    <span class="dot"></span>
+    <span>En línea</span>
+  </div>
 </header>
 
 <section class="stage">
 
   <div class="orb-area" id="orbArea">
-    <div class="ring"></div>
-    <div class="ring r2"></div>
+    <div class="orb-glow"></div>
+    <div class="orbit"></div>
+    <div class="orbit two"></div>
     <div class="orb"></div>
   </div>
 
-  <h1 class="headline" id="headline">Estoy aquí contigo.</h1>
-
-  <p class="hint" id="hint">
-    Toca el micrófono y dime lo que necesitas.
-  </p>
+  <div class="greeting">
+    <h1 id="headline">Hola, soy AURA.</h1>
+    <p id="hint">Tu asistente personal. Estoy aquí para ayudarte.</p>
+  </div>
 
   <div class="wave" id="wave"></div>
 
-  <div class="state" id="state">
-    Lista para escucharte
-  </div>
+  <div class="state" id="state">Lista para escucharte</div>
 
 </section>
 
-<section class="bottom">
+<div class="suggestions">
+  <button class="suggestion" data-prompt="¿Qué puedes hacer por mí?">✦ ¿Qué puedes hacer?</button>
+  <button class="suggestion" data-prompt="Dame ideas para hoy">☀ Ideas para hoy</button>
+  <button class="suggestion" data-prompt="Ayúdame a organizar mis tareas">◷ Organizar mi día</button>
+</div>
 
-  <button class="tool" id="sound" aria-label="Activar o desactivar voz">◖))</button>
+<footer class="bottom">
 
-  <button class="mic" id="mic" aria-label="Hablar">🎙</button>
+  <button class="tool" id="sound" aria-label="Voz">◖))</button>
 
-  <button class="tool" id="keyboard" aria-label="Escribir mensaje">⌨</button>
+  <button class="mic" id="mic" aria-label="Hablar">✳</button>
 
-</section>
+  <button class="tool" id="keyboard" aria-label="Chat">⌘</button>
+
+</footer>
 
 <section class="chatpanel" id="panel">
 
-  <div class="messages" id="messages">
-    <div class="bubble aura">
-      Hola, soy AURA. 💙 ¿En qué te ayudo?
+  <div class="chathead">
+    <div>
+      <strong>Conversación con AURA</strong>
+      <small>Tu espacio personal</small>
     </div>
+    <button class="round" id="closeChat">×</button>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="bubble aura">Hola, soy AURA. 💙 ¿En qué te ayudo?</div>
   </div>
 
   <form class="entry" id="form">
-    <input id="input" placeholder="Escribe un mensaje…" autocomplete="off">
-    <button id="send">Enviar</button>
+    <input id="input" placeholder="Pregunta lo que quieras..." autocomplete="off">
+    <button id="send" type="submit">↑</button>
   </form>
 
+</section>
+
+<section class="drawer" id="drawer">
+  <h3>Tu espacio AURA</h3>
+
+  <div class="drawer-grid">
+    <button class="drawer-item" data-prompt="Ayúdame a organizar mis pendientes">
+      <span>◷</span>Organización
+    </button>
+    <button class="drawer-item" data-prompt="Dame ideas creativas para hacer hoy">
+      <span>✧</span>Ideas
+    </button>
+    <button class="drawer-item" data-prompt="Explícame algo interesante">
+      <span>◎</span>Aprender
+    </button>
+    <button class="drawer-item" data-prompt="Ayúdame a escribir un mensaje bonito">
+      <span>♡</span>Creatividad
+    </button>
+  </div>
+
+  <p class="note">Más herramientas llegarán a AURA próximamente.</p>
 </section>
 
 </main>
 
 <script>
-
-// ========================================
-// CONFIGURACIÓN DE AURA AI
-// ========================================
-
 const API_URL = "https://aura-ai-api.n4577j822d.workers.dev/";
 
 const $ = s => document.querySelector(s);
 
 const app = $("#app");
 const panel = $("#panel");
+const drawer = $("#drawer");
 const messages = $("#messages");
 const mic = $("#mic");
 
 let voice = true;
-let rec = null;
 let busy = false;
-
-// Historial de conversación para mantener contexto.
+let rec = null;
 let conversation = [];
 
-// ========================================
-// ANIMACIÓN DE ONDAS
-// ========================================
+function setStatus(title, hint, state) {
+  $("#headline").textContent = title;
+  $("#hint").textContent = hint;
+  $("#state").textContent = state;
+}
 
 const bars = $("#wave");
 
-for (let i = 0; i < 47; i++) {
-  let b = document.createElement("i");
-
-  b.style.setProperty(
-    "--h",
-    (7 + Math.random() * 29) + "px"
-  );
-
-  b.style.setProperty(
-    "--d",
-    (Math.random() * -.9) + "s"
-  );
-
+for (let i = 0; i < 35; i++) {
+  const b = document.createElement("i");
+  b.style.setProperty("--h", (5 + Math.random() * 20) + "px");
+  b.style.setProperty("--d", (Math.random() * -1) + "s");
   bars.append(b);
 }
 
-// ========================================
-// MENSAJES DEL CHAT
-// ========================================
-
 function bubble(text, who) {
-  let d = document.createElement("div");
-
+  const d = document.createElement("div");
   d.className = "bubble " + who;
   d.textContent = text;
-
   messages.append(d);
   messages.scrollTop = messages.scrollHeight;
 }
-
-// ========================================
-// VOZ DE AURA
-// ========================================
 
 function speak(text) {
   if (!voice || !window.speechSynthesis) return;
 
   speechSynthesis.cancel();
 
-  let utterance = new SpeechSynthesisUtterance(text);
-
+  const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "es-MX";
-  utterance.pitch = 1.08;
+  utterance.pitch = 1.12;
   utterance.rate = 1;
 
-  let voices = speechSynthesis.getVoices();
+  const voices = speechSynthesis.getVoices();
 
   utterance.voice =
     voices.find(v =>
@@ -512,32 +654,18 @@ function speak(text) {
   speechSynthesis.speak(utterance);
 }
 
-// ========================================
-// CEREBRO DE INTELIGENCIA ARTIFICIAL
-// ========================================
-
 async function answer(question) {
-
   if (busy) return;
 
   busy = true;
-
-  $("#headline").textContent = "Estoy pensando...";
-  $("#hint").textContent = "Dame un momento. 💙";
-  $("#state").textContent = "AURA está pensando...";
-
+  setStatus("Estoy pensando...", "Estoy preparando una respuesta para ti.", "Procesando");
   $("#send").disabled = true;
   mic.disabled = true;
 
   try {
-
     const response = await fetch(API_URL, {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
+      headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         message: question,
         history: conversation.slice(-12)
@@ -547,13 +675,11 @@ async function answer(question) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "Error al conectar con la inteligencia artificial."
-      );
+      throw new Error(data.error || "No pude conectar con mi inteligencia artificial.");
     }
 
     if (!data.reply) {
-      throw new Error("No recibí una respuesta del servidor.");
+      throw new Error("No recibí una respuesta válida.");
     }
 
     const reply = data.reply;
@@ -564,42 +690,23 @@ async function answer(question) {
     );
 
     bubble(reply, "aura");
-
     speak(reply);
 
-    $("#headline").textContent = "AURA te responde";
-    $("#hint").textContent = reply;
-    $("#state").textContent = "Lista para escucharte";
+    setStatus("Aquí estoy contigo.", reply, "Lista para escucharte");
 
-  } catch (error) {
-
-    const message =
-      "No pude conectarme con mi cerebro de IA. " +
-      error.message;
-
+  } catch(error) {
+    const message = "No pude conectarme: " + error.message;
     bubble(message, "aura");
-
-    $("#headline").textContent = "Conexión pendiente";
-    $("#hint").textContent = message;
-    $("#state").textContent = "Intenta nuevamente";
-
+    setStatus("Conexión pendiente", message, "Intenta nuevamente");
   } finally {
-
     busy = false;
-
     $("#send").disabled = false;
     mic.disabled = false;
-
   }
 }
 
-// ========================================
-// ENVÍO DE MENSAJES
-// ========================================
-
-$("#form").addEventListener("submit", async event => {
-
-  event.preventDefault();
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
 
   const input = $("#input");
   const question = input.value.trim();
@@ -607,150 +714,100 @@ $("#form").addEventListener("submit", async event => {
   if (!question || busy) return;
 
   bubble(question, "me");
-
   input.value = "";
-
   await answer(question);
-
 });
 
-// ========================================
-// BOTONES DE INTERFAZ
-// ========================================
-
-$("#history").onclick = () => {
-  panel.classList.toggle("open");
-};
-
-$("#keyboard").onclick = () => {
-
+function openChat() {
   panel.classList.add("open");
+  drawer.classList.remove("open");
+  setTimeout(() => $("#input").focus(), 100);
+}
 
-  setTimeout(() => {
-    $("#input").focus();
-  }, 100);
+$("#keyboard").onclick = openChat;
 
-};
+$("#closeChat").onclick = () => panel.classList.remove("open");
 
 $("#back").onclick = () => {
-  panel.classList.remove("open");
+  if (panel.classList.contains("open")) {
+    panel.classList.remove("open");
+  } else {
+    drawer.classList.toggle("open");
+  }
 };
 
 $("#sound").onclick = () => {
-
   voice = !voice;
-
-  $("#sound").textContent =
-    voice ? "◖))" : "◖×";
+  $("#sound").textContent = voice ? "◖))" : "◖×";
 
   if (!voice && window.speechSynthesis) {
     speechSynthesis.cancel();
   }
-
 };
 
-// ========================================
-// RECONOCIMIENTO DE VOZ
-// ========================================
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    const prompt = button.dataset.prompt;
+    openChat();
+    bubble(prompt, "me");
+    answer(prompt);
+  });
+});
 
 const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
-
   rec = new SpeechRecognition();
-
   rec.lang = "es-MX";
   rec.interimResults = false;
   rec.continuous = false;
 
   rec.onstart = () => {
-
     app.classList.add("listening");
     mic.classList.add("on");
-
-    $("#state").textContent = "Te estoy escuchando...";
-    $("#headline").textContent = "Te escucho";
-    $("#hint").textContent = "Habla con naturalidad.";
-
+    setStatus("Te escucho.", "Habla con naturalidad.", "Escuchando");
   };
 
   rec.onend = () => {
-
     app.classList.remove("listening");
     mic.classList.remove("on");
-
-    $("#state").textContent = "Lista para escucharte";
-
   };
 
   rec.onresult = async event => {
-
-    const question =
-      event.results[0][0].transcript;
-
-    panel.classList.add("open");
-
+    const question = event.results[0][0].transcript;
+    openChat();
     bubble(question, "me");
-
     await answer(question);
-
   };
 
-  rec.onerror = event => {
-
-    $("#hint").textContent =
-      "No pude activar el micrófono. Revisa los permisos e intenta otra vez.";
-
-    $("#state").textContent = "Micrófono no disponible";
-
+  rec.onerror = () => {
+    setStatus(
+      "No pude escucharte.",
+      "Revisa el permiso del micrófono o escribe tu mensaje.",
+      "Micrófono no disponible"
+    );
   };
 
   mic.onclick = () => {
-
     if (busy) return;
-
-    try {
-      rec.start();
-    } catch (error) {
-      console.log("Reconocimiento ocupado:", error);
-    }
-
+    try { rec.start(); } catch(e) {}
   };
 
 } else {
-
-  mic.onclick = () => {
-
-    $("#hint").textContent =
-      "Este navegador no ofrece reconocimiento de voz. Puedes escribir tu mensaje.";
-
-    panel.classList.add("open");
-
-  };
-
+  mic.onclick = openChat;
+  setStatus(
+    "Hola, soy AURA.",
+    "Tu navegador no ofrece reconocimiento de voz. Puedes escribirme.",
+    "Lista para ayudarte"
+  );
 }
 
-// ========================================
-// SERVICE WORKER
-// ========================================
-
-if (
-  "serviceWorker" in navigator &&
-  location.protocol.startsWith("http")
-) {
-
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-
-    navigator.serviceWorker
-      .register("./sw.js")
-      .catch(error => console.log(error));
-
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
-
 }
-
 </script>
 
 </body>
